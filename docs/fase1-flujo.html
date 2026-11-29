@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fase 1 — Mapa visual del proyecto</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --ink: #16233a;
+      --muted: #5d6b82;
+      --accent: #2563eb;
+      --accent-soft: #dbeafe;
+      --ok: #059669;
+      --line: #cbd5e1;
+      --shadow: 0 6px 18px rgba(20, 40, 80, .08);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+      padding: 0 14px 48px;
+    }
+
+    header {
+      background: linear-gradient(135deg, #16233a, #2563eb);
+      color: #fff;
+      margin: 0 -14px 22px;
+      padding: 30px 20px 26px;
+      border-radius: 0 0 22px 22px;
+    }
+
+    header h1 { margin: 0 0 6px; font-size: 1.55rem; }
+    header p { margin: 0; opacity: .9; max-width: 720px; }
+
+    section {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    h2 { font-size: 1.2rem; margin: 0 0 4px; }
+    h3 { font-size: 1.02rem; margin: 0 0 6px; }
+    .hint { color: var(--muted); margin: 0 0 14px; font-size: .93rem; }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    button {
+      min-height: 44px;
+      padding: 0 16px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-size: .95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary { background: #e2e8f0; color: var(--ink); }
+    button:active { transform: scale(.98); }
+
+    .flow {
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+      gap: 10px;
+      padding: 8px 4px 4px;
+    }
+
+    .node {
+      flex: 1 1 150px;
+      min-width: 0;
+      background: #fff;
+      border: 2px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 10px;
+      text-align: center;
+      transition: transform .25s ease, border-color .25s ease,
+                  background .25s ease, box-shadow .25s ease;
+    }
+
+    .node .n {
+      display: inline-block;
+      font-size: .75rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .node code {
+      display: block;
+      font-size: .86rem;
+      word-break: break-word;
+    }
+
+    .node.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      transform: translateY(-4px);
+      box-shadow: 0 8px 18px rgba(37, 99, 235, .18);
+    }
+
+    .node.done { border-color: var(--ok); }
+
+    #runner {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 6px rgba(37, 99, 235, .16);
+      transform: translate(-100px, -100px);
+      transition: transform .5s cubic-bezier(.4, 0, .2, 1);
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    #runner.show { opacity: 1; animation: pulse 1.2s infinite; }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 5px rgba(37, 99, 235, .14); }
+      50%      { box-shadow: 0 0 0 11px rgba(37, 99, 235, .04); }
+    }
+
+    .explain {
+      margin-top: 14px;
+      min-height: 74px;
+      background: #f8fafc;
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .explain strong { color: var(--accent); }
+
+    .error-flow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 16px;
+    }
+    .error-flow .node { flex: 1 1 180px; }
+    .arrow { color: var(--muted); font-weight: 700; }
+
+    .steps { counter-reset: step; list-style: none; padding: 0; margin: 0; }
+
+    .step {
+      counter-increment: step;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px 14px 12px 52px;
+      margin-bottom: 10px;
+      position: relative;
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity .45s ease, transform .45s ease;
+    }
+
+    .step.visible { opacity: 1; transform: translateY(0); }
+
+    .step::before {
+      content: counter(step);
+      position: absolute;
+      left: 12px;
+      top: 12px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: .82rem;
+      font-weight: 700;
+    }
+
+    .step h3 { margin: 0 0 4px; }
+    .step p { margin: 3px 0; font-size: .92rem; }
+    .step .file {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: #1d4ed8;
+      border-radius: 6px;
+      padding: 1px 7px;
+      font-size: .84rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .step .why { color: var(--muted); }
+    .step .why b { color: var(--ink); }
+
+    ul.rules { padding-left: 20px; margin: 0; }
+    ul.rules li { margin-bottom: 8px; }
+    ul.rules li::marker { color: var(--accent); }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: .85rem;
+      padding: 10px 0 0;
+    }
+
+    @media (max-width: 620px) {
+      header h1 { font-size: 1.35rem; }
+      section { padding: 14px; }
+      .flow { flex-direction: column; }
+      .node { flex: none; width: 100%; text-align: left; }
+      .node .n { margin-right: 8px; }
+      .node code { display: inline; }
+      .error-flow { flex-direction: column; align-items: stretch; }
+      .arrow { text-align: center; }
+      .step { padding-left: 48px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+      }
+      .step { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Fase 1 — Mapa visual</h1>
+  <p>Cómo se arma la app, cómo viaja una request y en qué orden se crearían los archivos para repetir este diseño en otro proyecto.</p>
+</header>
+
+<section>
+  <h2>1. El flujo de una request</h2>
+  <p class="hint">Tocá «Reproducir»: el punto recorre cada pieza y aparece la explicación.</p>
+
+  <div class="controls">
+    <button id="play">▶ Reproducir flujo</button>
+    <button id="reset" class="secondary">↺ Reiniciar</button>
+  </div>
+
+  <div class="flow" id="flow">
+    <div id="runner"></div>
+    <div class="node" data-i="0"><span class="n">1</span><code>.env</code></div>
+    <div class="node" data-i="1"><span class="n">2</span><code>Settings</code></div>
+    <div class="node" data-i="2"><span class="n">3</span><code>create_app()</code></div>
+    <div class="node" data-i="3"><span class="n">4</span><code>app.state</code></div>
+    <div class="node" data-i="4"><span class="n">5</span><code>deps.get_settings()</code></div>
+    <div class="node" data-i="5"><span class="n">6</span><code>health.router</code></div>
+    <div class="node" data-i="6"><span class="n">7</span><code>HealthResponse</code></div>
+    <div class="node" data-i="7"><span class="n">8</span><code>JSON + /docs</code></div>
+  </div>
+
+  <div class="explain" id="explain">
+    <strong>Esperando…</strong> Tocá «Reproducir flujo» para recorrer el camino de una request.
+  </div>
+
+  <div class="error-flow">
+    <div class="node"><span class="n">A</span><code>DomainError</code></div>
+    <div class="arrow">→</div>
+    <div class="node"><span class="n">B</span><code>handler en main.py</code></div>
+    <div class="arrow">→</div>
+    <div class="node"><span class="n">C</span><code>{"detail", "code"}</code></div>
+  </div>
+  <p class="hint" style="margin-top:10px">
+    Las capas internas lanzan errores sin saber que existe HTTP. <code>main.py</code> los traduce a JSON con forma única.
+  </p>
+</section>
+
+<section>
+  <h2>2. Construcción desde cero</h2>
+  <p class="hint">Orden recomendado: de la configuración hacia afuera, y <code>main.py</code> al final porque importa todo lo anterior.</p>
+
+  <ol class="steps">
+    <li class="step">
+      <h3>Decir qué abarca esta fase</h3>
+      <p><span class="file">alcance</span> Antes de escribir: solo base, entornos, health y OpenAPI. Sin JWT, sin tablas, sin tests.</p>
+      <p class="why"><b>Consideración:</b> cada fase se cierra con algo verificable. No sumar código de fases futuras.</p>
+    </li>
+
+    <li class="step">
+      <h3>Definir dependencias y nombre del paquete</h3>
+      <p><span class="file">pyproject.toml</span> Nombre <code>fastapi-jwt</code>, Python ≥3.10, solo lo que el código usa ya, configuración de ruff.</p>
+      <p class="why"><b>Consideración:</b> las librerías de fases nuevas se agregan cuando se implementen, no antes.</p>
+    </li>
+
+    <li class="step">
+      <h3>Cuidar secretos y ruido</h3>
+      <p><span class="file">.gitignore</span> <span class="file">.env.example</span> <span class="file">.env</span></p>
+      <p class="why"><b>Consideración:</b> <code>.env</code> nunca se sube; la plantilla sí. Ignorar <code>.venv/</code>, <code>__pycache__/</code>, <code>.DS_Store</code> y <code>*.egg-info/</code>.</p>
+    </li>
+
+    <li class="step">
+      <h3>Un único lugar para el entorno</h3>
+      <p><span class="file">src/shared/config.py</span> Clase <code>Settings(BaseSettings)</code> y <code>get_settings()</code> cacheado.</p>
+      <p class="why"><b>Consideración:</b> ningún otro módulo llama a <code>os.environ</code>. Validar <code>SECRET_KEY</code> en producción.</p>
+    </li>
+
+    <li class="step">
+      <h3>Engine de BD desacoplado</h3>
+      <p><span class="file">src/shared/database.py</span> Clase <code>Database</code>: engine async, <code>session_factory</code>, <code>dispose()</code>.</p>
+      <p class="why"><b>Consideración:</b> recibe <code>MetaData</code> por parámetro; no importa modelos concretos.</p>
+    </li>
+
+    <li class="step">
+      <h3>Forma de los errores</h3>
+      <p><span class="file">src/shared/exceptions.py</span> Clase base <code>DomainError</code> con <code>status_code</code> y <code>code</code>.</p>
+      <p class="why"><b>Consideración:</b> los errores de dominio no importan FastAPI; se traducen afuera.</p>
+    </li>
+
+    <li class="step">
+      <h3>Semilla de la infraestructura</h3>
+      <p><span class="file">src/infrastructure/db/base.py</span> Clase <code>Base(DeclarativeBase)</code>.</p>
+      <p class="why"><b>Consideración:</b> SQLAlchemy queda confinado a infrastructure. Hoy no hay modelos ni tablas.</p>
+    </li>
+
+    <li class="step">
+      <h3>Esquemas de respuesta</h3>
+      <p><span class="file">src/presentation/schemas/common.py</span> <code>HealthResponse</code> y <code>ErrorResponse</code>.</p>
+      <p class="why"><b>Consideración:</b> Pydantic vive en presentación. <code>response_model</code> genera el esquema OpenAPI.</p>
+    </li>
+
+    <li class="step">
+      <h3>Puente de dependencias</h3>
+      <p><span class="file">src/presentation/api/deps.py</span> Función <code>get_settings(request)</code>.</p>
+      <p class="why"><b>Consideración:</b> los routers piden objetos, no buscan configuración. Acá se enchufan las implementaciones concretas.</p>
+    </li>
+
+    <li class="step">
+      <h3>Router delgado</h3>
+      <p><span class="file">src/presentation/api/routes/health.py</span> <code>APIRouter</code> con <code>GET /health</code>.</p>
+      <p class="why"><b>Consideración:</b> el handler convierte dependencia en respuesta; no contiene lógica de negocio.</p>
+    </li>
+
+    <li class="step">
+      <h3>Composición raíz</h3>
+      <p><span class="file">src/main.py</span> <code>create_app()</code>, <code>lifespan</code>, CORS, handlers, <code>include_router(prefix="/api/v1")</code> y <code>app = create_app()</code>.</p>
+      <p class="why"><b>Consideración:</b> se escribe al final porque importa todo lo demás. El versionado se cambia en un solo lugar.</p>
+    </li>
+
+    <li class="step">
+      <h3>Contenedores</h3>
+      <p><span class="file">Dockerfile</span> <span class="file">docker-compose.yml</span> Imagen multi-stage, PostgreSQL con healthcheck y <code>DATABASE_URL</code> sobrescrita.</p>
+      <p class="why"><b>Consideración:</b> no copiar archivos que todavía no existen (migraciones, Alembic). Eso llega en la Fase 3.</p>
+    </li>
+
+    <li class="step">
+      <h3>Documentación y verificación</h3>
+      <p><span class="file">README.md</span> Estructura, comandos, endpoints, variables y roadmap. Después: <code>ruff check src</code>, <code>uvicorn src.main:app --reload</code>, <code>curl /api/v1/health</code> y <code>/docs</code>.</p>
+      <p class="why"><b>Consideración:</b> verificar antes de commitear. Lenguaje neutro en los textos del proyecto.</p>
+    </li>
+  </ol>
+</section>
+
+<section>
+  <h2>3. Reglas para repetirlo en otro proyecto</h2>
+  <ul class="rules">
+    <li><b>Un solo lector de entornos:</b> <code>Settings</code>. Todo lo demás recibe el objeto ya construido.</li>
+    <li><b>App factory, no app global:</b> permite crear otra app con otra BD en los tests.</li>
+    <li><b><code>app.state</code> como puente:</b> la fábrica guarda lo que las dependencias leen después.</li>
+    <li><b>Errores con forma única:</b> dominio lanza, <code>main.py</code> traduce a HTTP.</li>
+    <li><b>Routers delgados:</b> validan entrada, llaman al caso de uso, devuelven respuesta.</li>
+    <li><b><code>main.py</code> solo enchufa:</b> sin reglas de negocio, sin consultas a BD.</li>
+    <li><b>Versionado en un lugar:</b> el prefijo <code>/api/v1</code> se define al incluir routers.</li>
+    <li><b>Secretos fuera de git:</b> <code>.env</code> ignorado, <code>.env.example</code> versionado.</li>
+    <li><b>Dependencias por fase:</b> se instala lo que se usa, no lo que se usará.</li>
+    <li><b>Verificación antes de commit:</b> lint + endpoint + Swagger; recién ahí se publica.</li>
+  </ul>
+</section>
+
+<footer>Archivo de apoyo visual · Fase 1 · no incluido en ningún commit</footer>
+
+<script>
+  const nodes = Array.from(document.querySelectorAll('#flow .node'));
+  const runner = document.getElementById('runner');
+  const explain = document.getElementById('explain');
+  const playBtn = document.getElementById('play');
+  const resetBtn = document.getElementById('reset');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const texts = [
+    '.env guarda los valores locales: DATABASE_URL, SECRET_KEY, CORS_ORIGINS. No se sube a git; la plantilla es .env.example.',
+    'Settings los lee una sola vez con pydantic-settings y @lru_cache. Es el único módulo que toca variables de entorno.',
+    'create_app() arma la aplicación. Recibe settings y database, o usa los defaults. Así se pueden crear apps distintas para tests.',
+    'app.state guarda settings y database durante toda la vida de la app. Es el puente entre la fábrica y las dependencias.',
+    'get_settings(request) lee request.app.state.settings. El router no importa configuración ni lee entornos.',
+    'health.router define GET /api/v1/health con response_model y Depends(get_settings). El handler es delgado.',
+    'HealthResponse valida la salida con Pydantic y genera el esquema que aparece en Swagger.',
+    'Resultado: JSON con status y environment, más documentación automática en /docs, /redoc y /openapi.json.'
+  ];
+
+  let timer = null;
+  let index = -1;
+
+  function placeRunner(node) {
+    const host = document.getElementById('flow').getBoundingClientRect();
+    const r = node.getBoundingClientRect();
+    const x = r.left - host.left + r.width / 2 - runner.offsetWidth / 2;
+    const y = r.top - host.top + r.height / 2 - runner.offsetHeight / 2;
+    runner.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+  }
+
+  function show(index_) {
+    nodes.forEach((n, i) => {
+      n.classList.toggle('active', i === index_);
+      n.classList.toggle('done', i < index_);
+    });
+    placeRunner(nodes[index_]);
+    runner.classList.add('show');
+    explain.innerHTML = '<strong>Paso ' + (index_ + 1) + ' de ' + nodes.length + ':</strong> ' + texts[index_];
+  }
+
+  function stop() {
+    if (timer) { clearTimeout(timer); timer = null; }
+  }
+
+  function next() {
+    index += 1;
+    if (index >= nodes.length) {
+      stop();
+      nodes.forEach(n => n.classList.add('done'));
+      nodes.forEach(n => n.classList.remove('active'));
+      explain.innerHTML = '<strong>Flujo completo.</strong> La configuración viaja desde .env hasta la respuesta JSON sin que ningún router lea entornos directamente.';
+      return;
+    }
+    show(index);
+    timer = setTimeout(next, reduceMotion ? 250 : 1700);
+  }
+
+  playBtn.addEventListener('click', () => {
+    stop();
+    index = -1;
+    nodes.forEach(n => n.classList.remove('done', 'active'));
+    next();
+  });
+
+  resetBtn.addEventListener('click', () => {
+    stop();
+    index = -1;
+    runner.classList.remove('show');
+    nodes.forEach(n => n.classList.remove('done', 'active'));
+    explain.innerHTML = '<strong>Esperando…</strong> Tocá «Reproducir flujo» para recorrer el camino de una request.';
+  });
+
+  const steps = document.querySelectorAll('.step');
+  if ('IntersectionObserver' in window && !reduceMotion) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    steps.forEach(s => observer.observe(s));
+  } else {
+    steps.forEach(s => s.classList.add('visible'));
+  }
+
+  window.addEventListener('resize', () => {
+    if (index >= 0 && index < nodes.length) placeRunner(nodes[index]);
+  });
+</script>
+
+</body>
+</html>
